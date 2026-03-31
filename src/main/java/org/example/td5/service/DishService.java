@@ -1,6 +1,7 @@
 package org.example.td5.service;
 
 import org.example.td5.entity.Dish;
+import org.example.td5.entity.Ingredient;
 import org.example.td5.repository.DishRepository;
 import org.example.td5.repository.IngredientRepository;
 import org.springframework.stereotype.Service;
@@ -32,5 +33,9 @@ public class DishService {
                 .filter(id -> ingredientRepository.findById(id).isPresent())
                 .collect(Collectors.toList());
         dishRepository.updateIngredients(dishId, validIds);
+    }
+
+    public List<Ingredient> getFilteredIngredients(int dishId, String ingredientName, Double priceAround) {
+        return dishRepository.findIngredientsByDishIdWithFilters(dishId, ingredientName, priceAround);
     }
 }
