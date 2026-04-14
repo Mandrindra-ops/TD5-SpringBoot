@@ -1,0 +1,241 @@
+openapi: 3.0.3
+info:
+  title: API Gestion des ingrédients et plats
+  description: API REST pour gérer les ingrédients, les plats et leurs compositions.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Serveur de développement
+
+paths:
+  /ingredients:
+    get:
+      summary: Liste tous les ingrédients
+      operationId: getAllIngredients
+      responses:
+        '200':
+          description: Succès – retourne un tableau d'ingrédients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ingredient'
+        '500':
+          description: Erreur interne du serveur
+
+  /ingredients/{id}:
+    get:
+      summary: Récupère un ingrédient par son identifiant
+      operationId: getIngredientById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Identifiant de l'ingrédient
+      responses:
+        '200':
+          description: Succès – retourne l'ingrédient
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+        '404':
+          description: Ingrédient non trouvé
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Ingredient.id=123 is not found"
+
+  /ingredients/{id}/stock:
+    get:
+      summary: Calcule le stock d'un ingrédient à une date et dans une unité
+      operationId: getStock
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: at
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+          description: Date et heure (ISO 8601) à laquelle calculer le stock
+        - name: unit
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [PCS, KG, L]
+          description: Unité souhaitée pour le stock
+      responses:
+        '200':
+          description: Succès – retourne l'unité et la valeur du stock
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unit:
+                    type: string
+                  value:
+                    type: number
+        '400':
+          description: Paramètre(s) obligatoire(s) manquant(s)
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Either mandatory query parameter `at` or `unit` is not provided."
+        '404':
+          description: Ingrédient non trouvé
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Ingredient.id=123 is not found"
+
+  /dishes:
+    get:
+      summary: Liste tous les plats avec leurs ingrédients
+      operationId: getAllDishes
+      responses:
+        '200':
+          description: Succès – retourne un tableau de plats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Dish'
+        '500':
+          description: Erreur interne
+
+  /dishes/{id}/ingredients:
+    put:
+      summary: Remplace la liste des ingrédients d'un plat
+      operationId: updateDishIngredients
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: Identifiant du plat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: integer
+              description: Liste des identifiants des ingrédients à associer
+      responses:
+        '204':
+          description: Mise à jour effectuée (pas de contenu)
+        '400':
+          description: Corps de requête manquant ou invalide
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Le corps de la requête est obligatoire"
+        '404':
+          description: Plat non trouvé
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Dish.id=123 is not found"
+    get:
+      summary: Récupère les ingrédients d'un plat avec filtres optionnels
+      operationId: getDishIngredients
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: ingredientName
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filtre sur le nom de l'ingrédient (recherche partielle, insensible à la casse)
+        - name: ingredientPriceAround
+          in: query
+          required: false
+          schema:
+            type: number
+          description: Filtre sur le prix de l'ingrédient (prix ± 50)
+      responses:
+        '200':
+          description: Succès – retourne la liste des ingrédients filtrés
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ingredient'
+        '404':
+          description: Plat non trouvé
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "Dish.id=123 is not found"
+
+components:
+  schemas:
+    Ingredient:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+          format: double
+      example:
+        id: 1
+        name: "Farine"
+        category: "Base"
+        price: 1.2
+
+    Dish:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        sellingPrice:
+          type: number
+          format: double
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ingredient'
+      example:
+        id: 1
+        name: "Gâteau"
+        sellingPrice: 10.0
+        ingredients:
+          - id: 1
+            name: "Farine"
+            category: "Base"
+            price: 1.2
+          - id: 2
+            name: "Sucre"
+            category: "Base"
+            price: 1.5
